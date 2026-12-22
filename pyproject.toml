@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tts_webui_extension.srt_tools"
-version = "0.1.2"
-description = "Import and parse multiple SRT files into JSON segments for later TTS batching."
+version = "0.2.0"
+description = "Turn multiple SRT subtitle files into speech, one audio file per SRT."
 readme = "README.md"
 authors = [
     { name="rsxdalv" }
@@ -17,8 +17,9 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    # Add your dependencies here
-    # "torch",
+    # gradio comes from TTS WebUI
+    "numpy",
+    "scipy",
 ]
 urls = { "Homepage" = "https://github.com/rsxdalv/tts_webui_extension.srt_tools" }
 

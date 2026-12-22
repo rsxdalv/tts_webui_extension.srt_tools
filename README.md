@@ -1,61 +1,49 @@
 # SRT Tools
 
-Multi-SRT import utility for [TTS Generation WebUI](https://github.com/rsxdalv/tts-webui).
+Turn multiple `.srt` subtitle files into speech with [TTS WebUI](https://github.com/rsxdalv/tts-webui).
 
-## Features
+## What it does
 
-- Select multiple `.srt` subtitle files in the UI.
-- Each file is parsed into structured segments: `index`, `start`, `end`, `text`.
-- Outputs a JSON file per SRT (same basename) inside a target directory.
-- Default output directory: `processed_srt` within the extension folder (auto-created).
-- Graceful handling of minor format issues (skips malformed blocks rather than failing).
-- TTS integration intentionally deferred; will be added in a follow-up.
+- Takes several `.srt` files and processes them one after another, one subtitle at a time.
+- Sends each subtitle to the OpenAI-compatible speech API (`POST /v1/audio/speech`), so it works with any
+  model that API serves.
+- Saves one `.wav` per SRT, named after it, in a folder of your choice (default `outputs/srt_speech`).
+  An existing file is never replaced: the new one is named `name (2).wav`.
+- **Follow subtitle timing** (on by default) starts each subtitle at its time in the SRT, or right after the
+  one before when that speech is still running. Turned off, subtitles follow each other with a set pause.
+- A file that fails or is stopped keeps the audio made so far as `name.partial.wav`.
+- It can also only parse the files to JSON (`index`, `start`, `end`, `text`).
 
 ## Usage
 
-1. Install / enable the extension.
-2. Restart TTS Generation WebUI (if needed).
-3. Open the "SRT Tools" tab.
-4. Select one or more `.srt` files.
-5. Optionally enter an output directory path.
-6. Click "Import & Process SRTs" to generate JSON outputs.
-7. Review the summary panel for segment counts and output paths.
+1. Install the extension and a text-to-speech model.
+2. Start the **OpenAI TTS API** (in TTS WebUI's settings).
+3. Open SRT Tools, select the `.srt` files and enter the model, for example `kokoro` or `chatterbox`.
+   "List models and voices" shows what the API offers.
+4. Click **Generate speech**.
 
-## Output JSON Format
+Engine parameters are passed to the model as JSON. Chatterbox Multilingual, for example:
 
 ```json
-[
-	{
-		"index": 1,
-		"start": "00:00:01,000",
-		"end": "00:00:03,500",
-		"text": "Hello world."
-	}
-]
+{"model_name": "multilingual", "language_id": "de"}
 ```
 
-## API Endpoint
+SRT files must be UTF-8 (or UTF-16 with a byte order mark). Styling such as `<i>` or `{\an8}` is not read aloud.
 
-UI exposes a function `multi_srt_import`:
-
-- Inputs: `(files: List[File], output_dir_text: str)`
-- Returns: summary dict `{ output_dir, files: [{file, segments, output_json}], total_segments, file_count }`
+The API address is the one of the app that started the extension, else `http://127.0.0.1:<port>` (7778).
+The API key saved in TTS WebUI is used for that address only.
 
 ## Development
 
-Run standalone for rapid UI iteration:
-
 ```bash
-cd tts_webui_extension/srt_tools
-python main.py
+pip install -e . gradio pytest
+pytest tests
 ```
 
-### Local Tests (Extension-Scoped)
-
-Tests live in `workspace/tts_webui_extension.srt_tools/tests/`:
+Run standalone:
 
 ```bash
-pytest workspace/tts_webui_extension.srt_tools/tests
+python tts_webui_extension/srt_tools/main.py
 ```
 
 ## License
