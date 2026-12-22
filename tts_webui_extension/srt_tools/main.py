@@ -179,6 +179,12 @@ def default_api_url() -> str:
     return url.rstrip("/")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    # A redirect would carry the API key to another address.
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def _api_base(url: str) -> str:
     url = (url or "").strip().rstrip("/") or default_api_url()
     if url.endswith("/v1"):
@@ -222,7 +228,8 @@ def api_request(url: str, path: str, api_key: str = "", payload: Optional[Dict] 
     )
     # A system proxy must not be asked for an address on this machine.
     local = urllib.parse.urlsplit(base).hostname in ("127.0.0.1", "localhost", "::1")
-    opener = urllib.request.build_opener(*([urllib.request.ProxyHandler({})] if local else []))
+    handlers = [_NoRedirect()] + ([urllib.request.ProxyHandler({})] if local else [])
+    opener = urllib.request.build_opener(*handlers)
     try:
         with opener.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             return response.read()

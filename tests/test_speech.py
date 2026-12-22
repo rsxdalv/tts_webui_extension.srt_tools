@@ -103,6 +103,11 @@ class FakeApi(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         FakeApi.requests.append((self.path, self.headers.get("Authorization"), body))
+        if body["model"] == "moved":
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:1/elsewhere")
+            self.end_headers()
+            return
         if body["model"] == "missing":
             self.send_response(404)
             self.end_headers()
@@ -157,6 +162,11 @@ def test_unknown_model_is_fatal(api):
     with pytest.raises(mod.SpeechError, match="no such model") as error:
         mod.make_synthesizer(api, "", "missing", "", 1, "")("hello")
     assert error.value.fatal
+
+
+def test_redirect_is_not_followed(api):
+    with pytest.raises(mod.SpeechError, match="answered 302"):
+        mod.make_synthesizer(api, "", "moved", "", 1, "")("hello")
 
 
 @pytest.mark.parametrize("params", ["{", "[1]"])
